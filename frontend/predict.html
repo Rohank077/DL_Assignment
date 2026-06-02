@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Predict – Heart Risk Predictor</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <script src="script.js"></script>
+  <script>renderNavbar("predict.html");</script>
+
+  <div class="container" style="padding-top:32px; padding-bottom:48px">
+
+    <div class="page-header">
+      <h1>🔍 Risk Assessment</h1>
+      <p>Enter patient vitals and clinical indicators below</p>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:28px" id="mainGrid">
+
+      <!-- ── Form ── -->
+      <div class="card">
+        <div class="alert" id="alertBox"></div>
+
+        <h3 style="font-size:1rem; margin-bottom:18px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em">Patient Information</h3>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="age">Age (years)</label>
+            <input type="number" id="age" placeholder="e.g. 55" min="18" max="100" />
+          </div>
+          <div class="form-group">
+            <label for="gender">Gender</label>
+            <select id="gender">
+              <option value="">Select…</option>
+              <option value="1">Male</option>
+              <option value="0">Female</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="chest_pain_type">Chest Pain Type</label>
+          <select id="chest_pain_type">
+            <option value="">Select…</option>
+            <option value="0">Typical Angina</option>
+            <option value="1">Atypical Angina</option>
+            <option value="2">Non-Anginal Pain</option>
+            <option value="3">Asymptomatic</option>
+          </select>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="resting_bp">Resting BP (mmHg)</label>
+            <input type="number" id="resting_bp" placeholder="e.g. 130" min="80" max="220" />
+          </div>
+          <div class="form-group">
+            <label for="cholesterol">Cholesterol (mg/dL)</label>
+            <input type="number" id="cholesterol" placeholder="e.g. 240" min="100" max="600" />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="fasting_blood_sugar">Fasting Blood Sugar</label>
+            <select id="fasting_blood_sugar">
+              <option value="">Select…</option>
+              <option value="0">≤ 120 mg/dL (Normal)</option>
+              <option value="1">&gt; 120 mg/dL (High)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="max_heart_rate">Max Heart Rate (bpm)</label>
+            <input type="number" id="max_heart_rate" placeholder="e.g. 150" min="60" max="220" />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="exercise_angina">Exercise-Induced Angina</label>
+            <select id="exercise_angina">
+              <option value="">Select…</option>
+              <option value="0">No</option>
+              <option value="1">Yes</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="oldpeak">ST Depression (Oldpeak)</label>
+            <input type="number" id="oldpeak" placeholder="e.g. 1.5" min="0" max="10" step="0.1" />
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="predictBtn" style="margin-top:8px">
+          <div class="spinner" id="spinner"></div>
+          <span id="btnText">🫀 &nbsp;Analyse Risk</span>
+        </button>
+      </div>
+
+      <!-- ── Result ── -->
+      <div>
+        <!-- Placeholder when no result yet -->
+        <div id="placeholder" class="card" style="text-align:center; padding:60px 28px; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px">
+          <div style="font-size:3rem">🫀</div>
+          <p style="color:var(--muted)">Fill in the form and click <strong>Analyse Risk</strong> to see your cardiac risk assessment.</p>
+        </div>
+
+        <!-- Result card (hidden until prediction) -->
+        <div class="result-card" id="resultCard">
+          <p style="font-size:0.8rem; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:16px">Assessment Result</p>
+
+          <div class="risk-gauge" id="gaugeCircle">
+            <span id="gaugeIcon" style="font-size:1.8rem">❤️</span>
+            <span id="gaugeLabel" style="font-size:0.85rem; margin-top:4px"></span>
+          </div>
+
+          <h2 id="riskLevelText" style="font-size:1.6rem; font-weight:700; margin-bottom:4px"></h2>
+          <p id="riskStatus"     style="font-size:0.9rem; color:var(--muted)"></p>
+
+          <div style="margin:16px 0">
+            <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted)">
+              <span>Confidence</span><span id="confText"></span>
+            </div>
+            <div class="confidence-bar-wrap">
+              <div class="confidence-bar" id="confBar"></div>
+            </div>
+          </div>
+
+          <!-- Probability breakdown -->
+          <p style="font-size:0.8rem; color:var(--muted); text-transform:uppercase; margin:14px 0 8px; letter-spacing:.05em">Probability Breakdown</p>
+          <div class="breakdown-grid" id="breakdownGrid"></div>
+
+          <!-- Risk flags -->
+          <div id="flagsSection" style="display:none">
+            <p style="font-size:0.8rem; color:var(--muted); text-transform:uppercase; margin:14px 0 8px; letter-spacing:.05em">⚠️ Risk Factors Detected</p>
+            <ul class="flags-list" id="flagsList"></ul>
+          </div>
+
+          <!-- Tip -->
+          <div class="tip-box" id="tipBox"></div>
+
+          <button class="btn btn-secondary" onclick="resetForm()" style="margin-top:18px; width:auto; padding:8px 24px">
+            ↩ New Assessment
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Responsive: stack on mobile -->
+  <style>
+    @media (max-width: 680px) { #mainGrid { grid-template-columns: 1fr !important; } }
+  </style>
+
+  <script>
+    const { user_id } = requireAuth();
+
+    const COLORS = { Low:"#22c55e", Moderate:"#f59e0b", High:"#f97316", Critical:"#ef4444" };
+    const ICONS  = { Low:"💚", Moderate:"💛", High:"🟠", Critical:"🔴" };
+
+    function showAlert(msg, type = "error") {
+      const box = document.getElementById("alertBox");
+      box.textContent = msg;
+      box.className = `alert alert-${type} show`;
+    }
+    function clearAlert() {
+      document.getElementById("alertBox").className = "alert";
+    }
+
+    function setLoading(v) {
+      const btn = document.getElementById("predictBtn");
+      btn.disabled = v;
+      document.getElementById("spinner").classList.toggle("show", v);
+      document.getElementById("btnText").textContent = v ? "Analysing…" : "🫀 \u00A0Analyse Risk";
+    }
+
+    function resetForm() {
+      document.getElementById("resultCard").classList.remove("show");
+      document.getElementById("placeholder").style.display = "flex";
+      clearAlert();
+    }
+
+    function renderResult(d) {
+      document.getElementById("placeholder").style.display = "none";
+      const card = document.getElementById("resultCard");
+      card.classList.add("show");
+
+      const color = COLORS[d.risk_level];
+      const icon  = ICONS[d.risk_level];
+
+      // Gauge circle
+      const gauge = document.getElementById("gaugeCircle");
+      gauge.style.borderColor = color;
+      gauge.style.color       = color;
+      document.getElementById("gaugeIcon").textContent  = icon;
+      document.getElementById("gaugeLabel").textContent = d.risk_level;
+
+      // Text
+      document.getElementById("riskLevelText").textContent = d.risk_level + " Risk";
+      document.getElementById("riskLevelText").style.color = color;
+      document.getElementById("riskStatus").textContent    = d.status;
+
+      // Confidence bar
+      document.getElementById("confText").textContent     = d.confidence + "%";
+      const bar = document.getElementById("confBar");
+      bar.style.width      = d.confidence + "%";
+      bar.style.background = color;
+
+      // Breakdown
+      const grid = document.getElementById("breakdownGrid");
+      grid.innerHTML = "";
+      const order = ["Low", "Moderate", "High", "Critical"];
+      order.forEach(lvl => {
+        const pct = d.breakdown[lvl] ?? 0;
+        grid.innerHTML += `
+          <div class="breakdown-item">
+            <label style="color:${COLORS[lvl]}">${lvl}</label>
+            <div class="confidence-bar-wrap">
+              <div class="confidence-bar" style="width:${pct}%; background:${COLORS[lvl]}"></div>
+            </div>
+            <span style="font-size:0.78rem; color:var(--muted)">${pct}%</span>
+          </div>`;
+      });
+
+      // Risk flags
+      const flagsSec  = document.getElementById("flagsSection");
+      const flagsList = document.getElementById("flagsList");
+      flagsList.innerHTML = "";
+      if (d.risk_flags && d.risk_flags.length > 0) {
+        flagsSec.style.display = "block";
+        d.risk_flags.forEach(f => {
+          flagsList.innerHTML += `<li class="flag-item">⚠ ${f}</li>`;
+        });
+      } else {
+        flagsSec.style.display = "none";
+      }
+
+      // Tip
+      document.getElementById("tipBox").innerHTML = `💡 <strong>Advice:</strong> ${d.tip}`;
+
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    async function runPredict() {
+      clearAlert();
+      const fields = ["age","gender","chest_pain_type","resting_bp","cholesterol",
+                      "fasting_blood_sugar","max_heart_rate","exercise_angina","oldpeak"];
+
+      const payload = { user_id };
+      for (const f of fields) {
+        const val = document.getElementById(f).value;
+        if (val === "" || val === null) return showAlert(`Please fill in: ${f.replace(/_/g," ")}`);
+        payload[f] = val;
+      }
+
+      setLoading(true);
+      try {
+        const res  = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) return showAlert(data.error || "Prediction failed.");
+        renderResult(data);
+      } catch {
+        showAlert("Server error. Make sure the backend is running.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    document.getElementById("predictBtn").addEventListener("click", runPredict);
+  </script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard – Heart Risk Predictor</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <script src="script.js"></script>
+  <script>renderNavbar("dashboard.html");</script>
+
+  <div class="container" style="padding-top:32px; padding-bottom:40px">
+
+    <div class="page-header">
+      <h1>Dashboard</h1>
+      <p>Your cardiac risk assessment overview</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card"><div class="stat-value" id="sTotal">—</div><div class="stat-label">Total Assessments</div></div>
+      <div class="stat-card"><div class="stat-value" id="sHighRisk" style="color:var(--critical)">—</div><div class="stat-label">High / Critical</div></div>
+      <div class="stat-card"><div class="stat-value" id="sConfidence">—</div><div class="stat-label">Avg Confidence %</div></div>
+      <div class="stat-card"><div class="stat-value" id="sLatest">—</div><div class="stat-label">Latest Risk Level</div></div>
+      <div class="stat-card"><div class="stat-value" id="sAvgBP">—</div><div class="stat-label">Avg Blood Pressure</div></div>
+      <div class="stat-card"><div class="stat-value" id="sAvgChol">—</div><div class="stat-label">Avg Cholesterol</div></div>
+    </div>
+
+    <!-- Charts -->
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">Risk Distribution</div>
+        <canvas id="chartDist" height="220"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Risk by Count</div>
+        <canvas id="chartBar" height="220"></canvas>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div style="text-align:center; margin-top:10px">
+      <a href="predict.html" class="btn btn-primary" style="width:auto; padding:12px 36px; display:inline-flex">
+        🔍 &nbsp;Run New Assessment
+      </a>
+    </div>
+
+  </div>
+
+  <script>
+    const { user_id } = requireAuth();
+    const COLORS = {
+      Low:      "#22c55e",
+      Moderate: "#f59e0b",
+      High:     "#f97316",
+      Critical: "#ef4444",
+    };
+
+    async function loadStats() {
+      try {
+        const res  = await fetch(`/stats/${user_id}`);
+        const data = await res.json();
+
+        document.getElementById("sTotal").textContent      = data.total;
+        document.getElementById("sHighRisk").textContent   = data.high_risk_count ?? 0;
+        document.getElementById("sConfidence").textContent = data.avg_confidence ? data.avg_confidence + "%" : "—";
+        document.getElementById("sAvgBP").textContent      = data.avg_bp ? data.avg_bp + " mmHg" : "—";
+        document.getElementById("sAvgChol").textContent    = data.avg_cholesterol ? data.avg_cholesterol + " mg/dL" : "—";
+
+        const latest = data.latest_risk;
+        const el = document.getElementById("sLatest");
+        if (latest) {
+          el.innerHTML = `<span class="risk-badge risk-${latest}" style="font-size:1rem">${latest}</span>`;
+        } else { el.textContent = "—"; }
+
+        if (data.total === 0) return;
+
+        const dist   = data.risk_distribution;
+        const labels = Object.keys(dist);
+        const values = Object.values(dist);
+        const bgColors = labels.map(l => COLORS[l]);
+
+        // Doughnut
+        new Chart(document.getElementById("chartDist"), {
+          type: "doughnut",
+          data: {
+            labels,
+            datasets: [{ data: values, backgroundColor: bgColors, borderWidth: 0, hoverOffset: 8 }]
+          },
+          options: {
+            plugins: {
+              legend: { labels: { color: "#8b90a0", font: { size: 12 } } }
+            },
+            cutout: "65%"
+          }
+        });
+
+        // Bar
+        new Chart(document.getElementById("chartBar"), {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [{
+              label: "Assessments",
+              data: values,
+              backgroundColor: bgColors,
+              borderRadius: 6,
+              borderSkipped: false
+            }]
+          },
+          options: {
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: "#8b90a0" }, grid: { color: "rgba(255,255,255,.06)" } },
+              y: { ticks: { color: "#8b90a0", stepSize: 1 }, grid: { color: "rgba(255,255,255,.06)" } }
+            }
+          }
+        });
+
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    loadStats();
+  </script>
+</body>
+</html>

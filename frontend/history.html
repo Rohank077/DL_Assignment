@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>History – Heart Risk Predictor</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <script src="script.js"></script>
+  <script>renderNavbar("history.html");</script>
+
+  <div class="container" style="padding-top:32px; padding-bottom:48px">
+
+    <div class="page-header">
+      <h1>🕒 Assessment History</h1>
+      <p>All previous cardiac risk assessments for your account</p>
+    </div>
+
+    <!-- Filter bar -->
+    <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap">
+      <select id="filterRisk" style="width:auto; padding:8px 14px; font-size:0.88rem">
+        <option value="">All Risk Levels</option>
+        <option value="Low">Low</option>
+        <option value="Moderate">Moderate</option>
+        <option value="High">High</option>
+        <option value="Critical">Critical</option>
+      </select>
+      <input id="searchAge" type="number" placeholder="Filter by age…" style="width:150px; padding:8px 14px; font-size:0.88rem" />
+      <button id="clearFilter" class="btn btn-secondary" style="width:auto; padding:8px 16px; font-size:0.88rem">Clear</button>
+    </div>
+
+    <div class="card" style="padding:0; overflow:hidden">
+      <div class="table-wrap">
+        <table id="histTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Date</th>
+              <th>Age</th>
+              <th>Gender</th>
+              <th>BP</th>
+              <th>Cholesterol</th>
+              <th>Max HR</th>
+              <th>Oldpeak</th>
+              <th>Risk Level</th>
+              <th>Confidence</th>
+            </tr>
+          </thead>
+          <tbody id="histBody">
+            <tr>
+              <td colspan="10">
+                <div class="empty-state">
+                  <div class="icon">⏳</div>
+                  <p>Loading…</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <p id="countLabel" style="font-size:0.82rem; color:var(--muted); margin-top:12px"></p>
+
+  </div>
+
+  <script>
+    const { user_id } = requireAuth();
+    let allRecords = [];
+
+    function renderTable(rows) {
+      const tbody = document.getElementById("histBody");
+      if (!rows.length) {
+        tbody.innerHTML = `
+          <tr><td colspan="10">
+            <div class="empty-state">
+              <div class="icon">🫀</div>
+              <p>No assessments found.</p>
+              <a href="predict.html" style="margin-top:10px; display:inline-block">Run your first assessment →</a>
+            </div>
+          </td></tr>`;
+        document.getElementById("countLabel").textContent = "";
+        return;
+      }
+      tbody.innerHTML = rows.map((r, i) => `
+        <tr>
+          <td style="color:var(--muted)">${i + 1}</td>
+          <td style="white-space:nowrap; font-size:0.82rem; color:var(--muted)">${r.created_at}</td>
+          <td>${r.age}</td>
+          <td>${r.gender}</td>
+          <td>${r.resting_bp} mmHg</td>
+          <td>${r.cholesterol} mg/dL</td>
+          <td>${r.max_heart_rate} bpm</td>
+          <td>${r.oldpeak}</td>
+          <td>${riskBadge(r.risk_level)}</td>
+          <td>
+            <div style="display:flex; align-items:center; gap:8px">
+              <div style="background:var(--surface); border-radius:4px; height:6px; width:60px; overflow:hidden">
+                <div style="height:100%; border-radius:4px; width:${r.confidence}%; background:var(--accent2)"></div>
+              </div>
+              <span style="font-size:0.82rem">${r.confidence}%</span>
+            </div>
+          </td>
+        </tr>`).join("");
+      document.getElementById("countLabel").textContent = `Showing ${rows.length} of ${allRecords.length} records`;
+    }
+
+    function applyFilters() {
+      const risk = document.getElementById("filterRisk").value;
+      const age  = document.getElementById("searchAge").value;
+      let filtered = allRecords;
+      if (risk) filtered = filtered.filter(r => r.risk_level === risk);
+      if (age)  filtered = filtered.filter(r => String(r.age) === age);
+      renderTable(filtered);
+    }
+
+    async function loadHistory() {
+      try {
+        const res = await fetch(`/history/${user_id}`);
+        allRecords = await res.json();
+        renderTable(allRecords);
+      } catch {
+        document.getElementById("histBody").innerHTML =
+          `<tr><td colspan="10"><div class="empty-state"><p>Error loading history.</p></div></td></tr>`;
+      }
+    }
+
+    document.getElementById("filterRisk").addEventListener("change", applyFilters);
+    document.getElementById("searchAge").addEventListener("input", applyFilters);
+    document.getElementById("clearFilter").addEventListener("click", () => {
+      document.getElementById("filterRisk").value = "";
+      document.getElementById("searchAge").value  = "";
+      renderTable(allRecords);
+    });
+
+    loadHistory();
+  </script>
+</body>
+</html>

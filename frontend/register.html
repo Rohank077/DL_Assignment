@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register – Heart Risk Predictor</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page-center">
+    <div class="card card-sm">
+
+      <div class="auth-logo">
+        <div class="icon">🏥</div>
+        <h1>Create Account</h1>
+        <p>Join Heart Risk Predictor today</p>
+      </div>
+
+      <div class="alert" id="alertBox"></div>
+
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" placeholder="Choose a username" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Create a password" autocomplete="new-password" />
+      </div>
+      <div class="form-group">
+        <label for="confirm">Confirm Password</label>
+        <input type="password" id="confirm" placeholder="Repeat password" autocomplete="new-password" />
+      </div>
+
+      <button class="btn btn-primary" id="regBtn">
+        <div class="spinner" id="spinner"></div>
+        <span id="btnText">Create Account</span>
+      </button>
+
+      <p style="text-align:center; margin-top:18px; font-size:0.88rem; color:var(--muted)">
+        Already have an account? <a href="index.html">Sign in</a>
+      </p>
+
+    </div>
+  </div>
+
+  <script>
+    if (localStorage.getItem("user_id")) window.location.href = "dashboard.html";
+
+    const btn      = document.getElementById("regBtn");
+    const spinner  = document.getElementById("spinner");
+    const btnText  = document.getElementById("btnText");
+    const alertBox = document.getElementById("alertBox");
+
+    function showAlert(msg, type = "error") {
+      alertBox.textContent = msg;
+      alertBox.className = `alert alert-${type} show`;
+    }
+
+    function setLoading(v) {
+      btn.disabled = v;
+      spinner.classList.toggle("show", v);
+      btnText.textContent = v ? "Creating…" : "Create Account";
+    }
+
+    async function doRegister() {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+      const confirm  = document.getElementById("confirm").value;
+
+      if (!username || !password || !confirm) return showAlert("All fields are required.");
+      if (password !== confirm)               return showAlert("Passwords do not match.");
+      if (password.length < 6)               return showAlert("Password must be at least 6 characters.");
+
+      setLoading(true);
+      try {
+        const res  = await fetch("/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (!res.ok) return showAlert(data.error || "Registration failed.");
+        showAlert("Account created! Redirecting…", "success");
+        setTimeout(() => window.location.href = "index.html", 1200);
+      } catch {
+        showAlert("Server error. Make sure the backend is running.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    btn.addEventListener("click", doRegister);
+    document.addEventListener("keydown", e => { if (e.key === "Enter") doRegister(); });
+  </script>
+</body>
+</html>

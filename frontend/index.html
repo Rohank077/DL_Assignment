@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login – Heart Risk Predictor</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page-center">
+    <div class="card card-sm">
+
+      <div class="auth-logo">
+        <div class="icon">❤️</div>
+        <h1>Heart Risk Predictor</h1>
+        <p>Deep-learning powered cardiac risk assessment</p>
+      </div>
+
+      <div class="alert alert-error" id="alertBox"></div>
+
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" placeholder="Enter username" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Enter password" autocomplete="current-password" />
+      </div>
+
+      <button class="btn btn-primary" id="loginBtn">
+        <div class="spinner" id="spinner"></div>
+        <span id="btnText">Sign In</span>
+      </button>
+
+      <p style="text-align:center; margin-top:18px; font-size:0.88rem; color:var(--muted)">
+        No account? <a href="register.html">Create one</a>
+      </p>
+
+    </div>
+  </div>
+
+  <script>
+    // Redirect if already logged in
+    if (localStorage.getItem("user_id")) window.location.href = "dashboard.html";
+
+    const btn      = document.getElementById("loginBtn");
+    const spinner  = document.getElementById("spinner");
+    const btnText  = document.getElementById("btnText");
+    const alertBox = document.getElementById("alertBox");
+
+    function showAlert(msg) {
+      alertBox.textContent = msg;
+      alertBox.className = "alert alert-error show";
+    }
+
+    function setLoading(v) {
+      btn.disabled = v;
+      spinner.classList.toggle("show", v);
+      btnText.textContent = v ? "Signing in…" : "Sign In";
+    }
+
+    async function doLogin() {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+      if (!username || !password) return showAlert("Please fill in all fields.");
+
+      setLoading(true);
+      try {
+        const res  = await fetch("/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (!res.ok) return showAlert(data.error || "Login failed.");
+        localStorage.setItem("user_id",  data.user_id);
+        localStorage.setItem("username", data.username);
+        window.location.href = "dashboard.html";
+      } catch {
+        showAlert("Server error. Make sure the backend is running.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    btn.addEventListener("click", doLogin);
+    document.addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+  </script>
+</body>
+</html>
